@@ -1,137 +1,167 @@
-# TripSplit — Collaborative Group Trip Planner & Smart Expense Settlement
+<div align="center">
 
-Built for **GDG IIT Patna × Hack2Skill**. TripSplit lets groups collaboratively plan multi-stop routes with per-leg travel modes, handle mid-trip joiners and early leavers fairly, track shared and upfront fixed expenses with penny-exact math, and close the trip with visual analytics and a minimised debt settlement plan.
+# TripSplit
+
+### Collaborative Group Trip Planner with Multi-Stop Routes & Smart Expense Settlement
+
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-4f46e5?style=for-the-badge&logo=render&logoColor=white)](https://trip-split-pf0y.onrender.com)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![SQLite WAL](https://img.shields.io/badge/SQLite-WAL%20Mode-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![Tests](https://img.shields.io/badge/Edge--Case%20Tests-10%2F10%20Passing-10b981?style=for-the-badge)](#running-the-test-suite)
+
+**Built for GDG IIT Patna × Hack2Skill**
+
+### [🚀 Open Live Deployed App → `https://trip-split-pf0y.onrender.com`](https://trip-split-pf0y.onrender.com)
+
+</div>
 
 ---
 
-## Live Demo & Pre-Filled Scenario
+## Overview
 
-The app ships with the **Rajasthan Trip** demo pre-loaded (Join Code: `RAJ2026`), matching the hackathon scenario:
-- **Route**: `Delhi → Jaipur (Train) → Ajmer (Car, inserted mid-trip) → Pushkar (Car) → Udaipur (Bus)`
-- **Members**: Aman (Admin, Day 1), Riya (Day 1), Karan (Day 1), and **Neha** (joined mid-trip on Day 4)
-- **Expenses**:
-  - Jaipur Hotel Booking — ₹9,000 *(Fixed upfront cost, Day 1, Aman, Riya, Karan)*
-  - Dinner at Chokhi Dhani — ₹2,400 *(Day 2, paid by Riya, Aman, Riya, Karan)*
-  - Scooter Rental in Pushkar — ₹1,200 *(Day 4, paid by Karan, all 4 members)*
-- **Verified Balances**: Aman `+₹4,900`, Riya `-₹1,700`, Karan `-₹2,900`, Neha `-₹300` (Neha is never charged for Day 1–2 expenses).
+Group trips are fun to plan and painful to settle. **TripSplit** replaces scattered chat threads and messy spreadsheets with a real-time collaborative web app where groups can plan multi-stop routes with different travel modes, welcome friends who join mid-trip or leave early without unfair charges, track shared and upfront fixed expenses with penny-exact math, and close the trip with visual analytics and a minimised settlement plan.
 
-Use the **"Acting as"** switcher in the top bar to test Trip Admin vs. Member permissions in one click, or open two browser tabs side-by-side to see **live real-time SSE sync** in action.
+> **1-Click Evaluator Demo:** Open [https://trip-split-pf0y.onrender.com](https://trip-split-pf0y.onrender.com) and click **"Explore Live Demo: Rajasthan Trip"** (Join Code: `RAJ2026`). Use the **"Acting as"** dropdown in the top bar to switch between **Aman (Admin)**, **Riya**, **Karan**, and **Neha** (Day 4 late joiner), or open two browser tabs side-by-side to see real-time sync in action.
+
+---
+
+## Screenshots
+
+### 1. Trip Lobby & Instant Join by Code
+![TripSplit Lobby](screenshots/01_lobby.png)
+
+### 2. Trip Workspace & Interactive Multi-Stop Route Map
+![Interactive Route Map](screenshots/02_route_map.png)
+
+### 3. Multi-Stop Itinerary, Per-Leg Travel Modes & Mid-Route Insertion
+![Multi-Stop Itinerary](screenshots/03_itinerary.png)
+
+### 4. End-of-Trip Report & Minimised Settlement Plan
+![Minimised Settlement Plan](screenshots/04_settlement.png)
+
+### 5. Spending Analytics — Category, Daily Trend & Paid vs. Consumed Charts
+![Analytics Dashboard](screenshots/05_analytics.png)
+
+---
+
+## Pre-Filled Demo Scenario (`RAJ2026` — Rajasthan Trip)
+
+The live site ships pre-seeded with the complete illustrative scenario so evaluators can immediately verify every calculation:
+
+| Detail | Demo Data |
+| :--- | :--- |
+| **Route (5 Stops)** | `Delhi` → `Jaipur` *(Train)* → `Ajmer` *(Car, inserted mid-trip)* → `Pushkar` *(Car)* → `Udaipur` *(Bus)* |
+| **Members** | **Aman** *(Admin, Day 1)*, **Riya** *(Day 1)*, **Karan** *(Day 1)*, **Neha** *(Joined mid-trip on Day 4)* |
+| **Expenses** | Jaipur Hotel ₹9,000 *(Fixed Upfront, Day 1, 3 people)* • Dinner in Jaipur ₹2,400 *(Day 2, 3 people)* • Scooter Rental ₹1,200 *(Day 4, all 4 people)* |
+| **Verified Balances** | Aman **+₹4,900** • Riya **-₹1,700** • Karan **-₹2,900** • Neha **-₹300** *(never charged for Day 1–2 expenses)* |
+| **Minimised Settlement** | `Karan → Aman: ₹2,900` • `Riya → Aman: ₹1,700` • `Neha → Aman: ₹300` *(3 transfers, exact match)* |
 
 ---
 
 ## Core Features
 
-1. **Trip & Group Management**
-   - Create trips with name, origin, destination, dates, and base currency (`INR`, `USD`, `EUR`, `GBP`, `JPY`, `AUD`, `SGD`).
-   - Shareable invite links (`/join/<CODE>`) and join codes.
-   - Mid-trip join timestamps (`joined_at`) and early-exit tracking (`left_at`).
-   - Role-based access: **Trip Admin** (manage members/roles, override late-joiner/early-leaver inclusion, close/reopen trip) and **Member**.
-   - **Real-time multi-user sync** via Server-Sent Events (SSE) with automatic fallback refresh.
-
-2. **Multi-Stop Route Planner**
-   - Unlimited intermediate stops between origin and destination.
-   - Insert a stop directly between any two existing stops, edit arrival/departure times, duration of stay, notes, delete, or reorder stops.
-   - Per-leg travel modes: **Car/Cab**, **Train**, **Bus**, **Flight**, **Bike/Scooter**, and **Walking**.
-
-3. **Smart Expense Tracking & Live Balances**
-   - Categories: Stay, Food, Transport, Activities, Shopping, Other.
-   - Split types: **Equal** (with deterministic minor-unit rounding) and **Exact amounts per person**.
-   - Upfront **Fixed Costs** flag (hotels, tickets, rentals).
-   - Live running net balances (Paid vs. Consumed vs. Net) updated after every entry.
-
-4. **End-of-Trip Analytics & Minimised Settlement**
-   - Total spend, per-person average, and fixed vs. variable split.
-   - Interactive **Chart.js** charts: Category-wise doughnut, Day-wise spending trend, and Paid vs. Consumed grouped bar chart.
-   - Deterministic **minimised debt settlement plan** cancelling circular debts (`A → B → C → A`).
+- **Trip & Group Management**: Create trips with origin, destination, dates, and base currency (`INR`, `USD`, `EUR`, `GBP`, `JPY`, `AUD`, `SGD`). Invite via shareable link (`/join/<CODE>`) or join code. Supports **Trip Admin** and **Member** roles, mid-trip joining (`joined_at`), and early-exit tracking (`left_at`).
+- **Multi-Stop Route Planning**: Support for unlimited intermediate stops, one-click **"+ Insert Stop Here"** between any two stops, drag/button reordering, arrival/departure timestamps, duration of stay, notes, and per-leg travel modes (**Car/Cab**, **Train**, **Bus**, **Flight**, **Bike/Scooter**, **Walking**).
+- **Smart Expense Tracking**: Six categories (`stay`, `food`, `transport`, `activities`, `shopping`, `other`), **Equal** and **Exact** split modes, **Fixed / Upfront Cost** tagging, live split previews, and running net balances.
+- **End-of-Trip Analysis & Settlement**: Closing the trip locks expenses and generates total spend, per-person average, Category-wise doughnut chart, Day-wise spending bar chart, Paid vs. Consumed grouped bar chart, and a minimised settlement plan.
 
 ---
 
 ## Extra Features Implemented
 
-- **Real-Time Live Sync (SSE)**: Changes to stops, travel modes, members, or expenses stream instantaneously to all connected browsers without manual refresh.
-- **Interactive Route Map (Leaflet + OpenStreetMap)**: Plots numbered stop markers and color-coded travel-mode polylines with automatic haversine distance and mode-based travel time estimates.
-- **Built-in Local Travel Guide**: Curated places to visit, local food recommendations, and travel tips for stops (works offline with zero external API keys).
-- **Optimistic Concurrency Control (OCC) + SQLite WAL**: Versioned edits prevent silent overwrites when two users edit the same stop or expense simultaneously.
-- **Settlement Payment Tracker & Exports**: Mark individual transfers as paid, copy WhatsApp-ready settlement summaries, export full trip data to **CSV**, or **Print / Save PDF**.
-- **Live Activity Audit Feed**: Chronological log of joins, route edits, and expenses.
+| Feature | How It Works on the Live Site |
+| :--- | :--- |
+| **Real-Time Multi-User Sync (SSE)** | Server-Sent Events stream (`/api/trips/{id}/events`) broadcasts stop, travel-mode, member, and expense updates instantaneously across all open browsers. |
+| **Interactive Route Map** | Leaflet + OpenStreetMap plots numbered stop markers, color-coded travel-mode polylines, and automatic haversine distance & mode-based travel-time estimates. |
+| **Built-In Local Travel Guide** | Click **Local Guide** on any stop for curated places to visit, local food picks, and travel tips — works with zero external API keys. |
+| **Optimistic Concurrency Control** | Versioned records (`version` columns) + SQLite WAL mode prevent silent overwrites when two members edit the same stop or expense simultaneously. |
+| **Settlement Tracker & Exports** | Mark individual transfers as **Paid**, copy a WhatsApp-ready settlement summary, **Export CSV**, or **Print / Save PDF**. |
+| **Live Activity Audit Feed** | Chronological log of joins, route edits, travel-mode changes, expenses, and trip status updates. |
+| **One-Click Role Switcher & Demo Reset** | Switch acting member from the header to test Admin vs. Member permissions, or reset the Rajasthan Trip demo anytime. |
 
 ---
 
-## How Late-Joiner, Rounding & Settlement Logic Works
+## How the Late-Joiner, Rounding & Settlement Logic Works
 
-All financial math is **100% deterministic Python code** (`app/finance.py`) using **integer minor units** (paise/cents, `round(amount * 100)`), eliminating floating-point drift:
+All monetary math is **100% deterministic Python code** (`app/finance.py`) using **integer minor units** (paise/cents: `round(amount * 100)`), never floating-point arithmetic or LLM estimates:
 
 1. **Late-Joiner & Early-Leaver Rule**:
-   - Every member has `joined_at` and optional `left_at` timestamps.
-   - For any expense dated `expense_date`, a member is eligible by default only if `joined_at[:10] <= expense_date <= left_at[:10]` (when `left_at` is set).
-   - Joining mid-trip never mutates earlier expenses. Leaving early automatically excludes the member from future expenses.
-   - A **Trip Admin** can explicitly toggle **Admin Override** to include an out-of-window member (e.g., for an advance group booking), which is tagged clearly on the split.
+   - Each member stores `joined_at` and optional `left_at`.
+   - For an expense on `expense_date`, a member is eligible by default only when `joined_at[:10] <= expense_date` and (`left_at is None` or `expense_date <= left_at[:10]`).
+   - Joining mid-trip never alters past expenses; leaving early automatically excludes the member from subsequent expenses.
+   - A **Trip Admin** can explicitly check **Admin Override** to include an out-of-window member (e.g., an advance booking), clearly labeled `(Admin override)` on the split.
 
 2. **Exact Minor-Unit Rounding**:
-   - Equal splits compute `base, remainder = divmod(total_minor, n)` and assign `+1` minor unit (`0.01`) deterministically to the first `remainder` sorted participants.
-   - Example: `₹100.00 ÷ 3` → `₹33.34`, `₹33.33`, `₹33.33` (sums to `₹100.00` strictly).
-   - Exact splits reject any submission whose minor-unit sum does not equal `total_minor`.
+   - Equal splits compute `base, remainder = divmod(total_minor, n)` and distribute `+1` minor unit (`0.01`) deterministically to the first `remainder` sorted participants.
+   - Example: `₹100.00 ÷ 3` → `₹33.34`, `₹33.33`, `₹33.33` (always sums to `₹100.00` strictly).
+   - Exact splits strictly validate `sum(shares_minor) == total_minor` and reject mismatches with the exact discrepancy.
 
 3. **Debt Simplification & Circular Debt Elimination**:
-   - For each member: `net_minor = paid_minor - consumed_minor`.
-   - If a member pays for an expense and is also in the split, their own share is subtracted from `paid_minor`, so they are never owed their own share.
-   - Circular debts (`A → B → C → A`) cancel out automatically in net balances.
-   - The settlement algorithm first matches exact equal-amount debtor/creditor pairs in 1 transfer, then greedily matches the largest remaining debtor with the largest remaining creditor, guaranteeing `≤ N - 1` transfers and exact conservation of funds.
+   - Each member's net balance is `net_minor = paid_minor - consumed_minor`.
+   - When the payer is part of the split, their own share is deducted automatically so they are never owed money by themselves.
+   - Circular debts (`A → B → C → A`) cancel automatically in net balances.
+   - Settlement runs a two-pass solver: **Pass 1** matches exact equal-amount debtor/creditor pairs in 1 transfer; **Pass 2** greedily matches the largest remaining debtor to the largest remaining creditor, guaranteeing `≤ N - 1` transfers and exact conservation of money.
+
+---
+
+## Edge Cases Handled & Verified
+
+| Edge Case Scenario | Handled Behaviour |
+| :--- | :--- |
+| **Person joins mid-trip** | Excluded from earlier expenses by default; only a Trip Admin can explicitly override. |
+| **Person leaves early** | Marked inactive with `left_at` date; excluded from all expenses after exit. |
+| **Expense split among subset** | Only selected participants' `consumed` and `net` balances are affected. |
+| **Payer is part of the split** | Own share is subtracted (`net = paid - consumed`); never owed to themselves. |
+| **Uneven division (`₹100 ÷ 3`)** | Integer minor-unit `divmod` guarantees split sums always equal the exact total. |
+| **Circular debts (`A→B→C→A`)** | Net-balance consolidation + min-cash-flow eliminates circular transfers completely. |
+| **Simultaneous edits** | SQLite WAL + `BEGIN IMMEDIATE` + Optimistic Concurrency Control (`409 Conflict` auto-sync). |
+| **Stop inserted mid-route** | Atomically shifts subsequent stop positions and broadcasts updated order via SSE. |
+| **Travel mode changed** | Updates the specific leg atomically, persists to DB, and syncs live to all members. |
 
 ---
 
 ## Tech Stack
 
 - **Backend**: Python 3.11, FastAPI, Uvicorn, Pydantic
-- **Database**: SQLite with WAL mode (`PRAGMA journal_mode=WAL`) & atomic `BEGIN IMMEDIATE` transactions
-- **Frontend**: Responsive Mobile-First SPA (HTML5, Tailwind CSS, Vanilla JS, Chart.js, Leaflet.js)
-- **Testing**: Python `unittest` + FastAPI `TestClient` covering all 9 edge cases and multi-threaded concurrent writes
+- **Database**: SQLite (WAL mode + foreign keys + immediate write transactions)
+- **Frontend**: Mobile-First Responsive SPA — HTML5, Tailwind CSS, Vanilla JS, Chart.js, Leaflet.js
+- **Deployment**: Render (`render.yaml`, `Procfile`, `Dockerfile`)
 
 ---
 
-## Local Setup & Running Tests
+## Local Setup
 
 ```bash
-# 1. Clone or unzip the project
+# 1. Clone the repository
+git clone <your-repo-url>
 cd tripsplit
 
-# 2. Create a virtual environment and install dependencies
-python3 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+# 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Copy environment template (optional)
+# 3. (Optional) Copy environment template
 cp .env.example .env
 
-# 4. Run the automated test suite (verifies all 9 edge cases)
-python3 -m unittest discover -s tests -v
-
-# 5. Start the app locally
-uvicorn app.main:app --reload --port 8000
+# 4. Run the app locally
+python -m uvicorn app.main:app --reload --port 8000
 ```
 
-Open `http://localhost:8000` in your browser!
+Open `http://127.0.0.1:8000` in your browser.
 
----
+### Running the Test Suite
 
-## Environment Variables
+```bash
+python -m unittest discover -s tests -v
+```
+
+Verifies all 10 unit and integration tests covering every financial calculation, all 9 edge cases, multi-threaded concurrent writes, and CSV export.
+
+### Environment Variables
 
 | Variable | Default | Description |
 | :--- | :--- | :--- |
 | `DATABASE_PATH` | `./data/tripsplit.db` | Path to the SQLite database file |
-| `PORT` | `8000` | Port used by Uvicorn in production (set automatically by Render/Railway) |
+| `PORT` | `8000` | Port for Uvicorn (automatically set by Render/Railway) |
 
-No API keys are required—the entire app (including the map and travel guide) works out of the box.
-
----
-
-## Deploying to Production (Free Tier)
-
-### Option A: Render (Recommended — 2 Minutes)
-1. Push this folder to a public GitHub repository.
-2. Go to [render.com](https://render.com) → **New +** → **Blueprint** (or **Web Service**) and connect your repo.
-3. Render auto-detects `render.yaml` (`pip install -r requirements.txt` and `uvicorn app.main:app --host 0.0.0.0 --port $PORT`).
-4. Click **Deploy** — your public URL will be live in ~1–2 minutes!
-
-### Option B: Railway / Fly.io
-- Both auto-detect `Procfile` or `Dockerfile`. Connect your GitHub repo and deploy directly.
+No third-party API keys are required—all features work out of the box.
