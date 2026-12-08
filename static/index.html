@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TripSplit — Collaborative Group Trip Planner & Smart Settlement</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button onclick="goHome()" class="flex items-center gap-2.5 text-left group">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm group-hover:bg-indigo-700 transition">
+          TS
+        </div>
+        <div>
+          <div class="font-extrabold text-slate-900 leading-tight tracking-tight">TripSplit</div>
+          <div class="text-[11px] text-slate-500 font-medium hidden sm:block">Multi-Stop Planner & Smart Settlement</div>
+        </div>
+      </button>
+
+      <div id="header-trip-controls" class="hidden flex items-center gap-2 sm:gap-3">
+        <div id="live-sync-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
+          <span class="live-dot" id="live-sync-dot"></span>
+          <span id="live-sync-text">Live Sync</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-slate-100 rounded-xl px-2.5 py-1.5 border border-slate-200">
+          <span class="text-xs text-slate-500 font-medium hidden md:inline">Acting as:</span>
+          <select id="active-member-select" onchange="onSwitchMember(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none cursor-pointer"></select>
+        </div>
+
+        <button onclick="openShareModal()" class="btn btn-secondary btn-sm">
+          <span>Invite</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Loading Skeleton -->
+    <div id="global-loading" class="hidden py-20 text-center">
+      <div class="inline-block w-9 h-9 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-3"></div>
+      <p class="text-sm text-slate-500 font-medium">Loading trip data...</p>
+    </div>
+
+    <!-- LANDING / LOBBY VIEW -->
+    <section id="lobby-view">
+      <div class="card p-6 sm:p-10 mb-8 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white border-0 shadow-lg">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-indigo-100 text-xs font-semibold mb-4">
+            <span>Real-Time Collaborative Planner</span>
+            <span>•</span>
+            <span>Exact Debt Simplification</span>
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight mb-3">
+            Plan multi-stop trips together. Settle every rupee fairly.
+          </h1>
+          <p class="text-indigo-100 text-sm sm:text-base leading-relaxed mb-6">
+            Build shared routes with different travel modes, handle late joiners &amp; early leavers automatically, track fixed upfront bookings, and close the trip with minimal settlement transfers.
+          </p>
+          <div class="flex flex-wrap items-center gap-3">
+            <button onclick="openDemoTrip()" class="btn bg-white text-indigo-700 hover:bg-indigo-50 shadow-sm">
+              <span>Explore Live Demo: Rajasthan Trip</span>
+            </button>
+            <button onclick="openCreateTripModal()" class="btn bg-indigo-500/40 text-white border border-white/25 hover:bg-indigo-500/60">
+              <span>+ Create New Trip</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Join by Code + Existing Trips Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Join Card -->
+        <div class="card p-6">
+          <h2 class="text-base font-bold text-slate-900 mb-1">Join an Existing Trip</h2>
+          <p class="text-xs text-slate-500 mb-4">Have an invite code from your group? Jump in mid-trip — you won't be charged for past expenses.</p>
+          <form onsubmit="handleQuickJoin(event)" class="space-y-3">
+            <div>
+              <label class="field-label">Join Code</label>
+              <input id="lobby-join-code" type="text" placeholder="e.g. RAJ2026" class="field-input uppercase font-mono tracking-wider" required />
+            </div>
+            <div>
+              <label class="field-label">Your Name</label>
+              <input id="lobby-join-name" type="text" placeholder="e.g. Priya" class="field-input" required />
+            </div>
+            <div>
+              <label class="field-label">Join Date (optional, defaults to today)</label>
+              <input id="lobby-join-date" type="date" class="field-input" />
+            </div>
+            <button type="submit" class="btn btn-primary w-full">Join Trip</button>
+          </form>
+        </div>
+
+        <!-- Trips List -->
+        <div class="lg:col-span-2 card p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Your Trips</h2>
+              <p class="text-xs text-slate-500">Click any trip to open the collaborative workspace.</p>
+            </div>
+            <button onclick="resetDemo()" class="btn btn-secondary btn-sm" title="Restore the Rajasthan Trip demo to its initial state">
+              Reset Demo
+            </button>
+          </div>
+          <div id="lobby-trips-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRIP WORKSPACE VIEW -->
+    <section id="trip-view" class="hidden">
+      <!-- Trip Summary Header Card -->
+      <div class="card p-5 sm:p-6 mb-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+              <h1 id="trip-title" class="text-2xl font-extrabold text-slate-900 tracking-tight"></h1>
+              <span id="trip-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
+              <span id="trip-code-pill" onclick="copyJoinCode()" title="Click to copy join code" class="cursor-pointer px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-xs font-semibold border border-slate-200"></span>
+            </div>
+            <div id="trip-subtitle" class="text-sm text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button id="btn-add-expense-top" onclick="openExpenseModal()" class="btn btn-primary btn-sm">
+              + Add Expense
+            </button>
+            <button id="btn-toggle-trip-status" onclick="toggleTripStatus()" class="btn btn-secondary btn-sm hidden">
+              Close Trip
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick KPI Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-slate-100">
+          <div class="bg-slate-50 rounded-xl p-3">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total Spend</div>
+            <div id="kpi-total" class="text-lg font-extrabold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Avg / Person</div>
+            <div id="kpi-avg" class="text-lg font-extrabold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Route Stops</div>
+            <div id="kpi-stops" class="text-lg font-extrabold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Your Net Balance</div>
+            <div id="kpi-my-balance" class="text-lg font-extrabold mt-0.5">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Bar -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-5 no-print">
+        <button class="tab-btn active" data-tab="route" onclick="switchTab('route')">Route &amp; Map</button>
+        <button class="tab-btn" data-tab="expenses" onclick="switchTab('expenses')">Expenses</button>
+        <button class="tab-btn" data-tab="members" onclick="switchTab('members')">Members &amp; Balances</button>
+        <button class="tab-btn" data-tab="settlement" onclick="switchTab('settlement')">Analytics &amp; Settlement</button>
+      </div>
+
+      <!-- TAB 1: ROUTE & MAP -->
+      <div id="tab-route" class="tab-panel space-y-5">
+        <div class="card p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Interactive Route Map</h2>
+              <p class="text-xs text-slate-500">Live multi-stop visualization with travel modes between consecutive stops.</p>
+            </div>
+            <button onclick="openStopModal(null)" class="btn btn-primary btn-sm">+ Add Destination Stop</button>
+          </div>
+          <div id="route-map"></div>
+        </div>
+
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Multi-Stop Itinerary</h2>
+              <p class="text-xs text-slate-500">Insert stops anywhere, reorder, change travel modes between legs, or view local travel tips.</p>
+            </div>
+          </div>
+          <div id="route-timeline"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: EXPENSES -->
+      <div id="tab-expenses" class="tab-panel hidden space-y-5">
+        <div class="card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Shared &amp; Fixed Expenses</h2>
+              <p class="text-xs text-slate-500">Late joiners and early leavers are automatically excluded from out-of-window dates unless overridden by Admin.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="expense-category-filter" onchange="renderExpenses()" class="field-input !w-auto !py-1.5 text-xs">
+                <option value="all">All Categories</option>
+                <option value="stay">Stay</option>
+                <option value="food">Food</option>
+                <option value="transport">Transport</option>
+                <option value="activities">Activities</option>
+                <option value="shopping">Shopping</option>
+                <option value="other">Other</option>
+                <option value="fixed">Fixed Costs Only</option>
+              </select>
+              <button onclick="openExpenseModal()" class="btn btn-primary btn-sm" id="btn-add-expense-tab">+ Add Expense</button>
+            </div>
+          </div>
+          <div id="expenses-list" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: MEMBERS & BALANCES -->
+      <div id="tab-members" class="tab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Live Running Balances &amp; Group Roles</h2>
+                <p class="text-xs text-slate-500">Positive balance means the member is owed money; negative means they owe the group.</p>
+              </div>
+              <button onclick="openAddMemberModal()" class="btn btn-primary btn-sm">+ Add / Join Member</button>
+            </div>
+            <div id="members-balances-list" class="space-y-3"></div>
+          </div>
+
+          <div class="card p-5">
+            <h2 class="text-base font-bold text-slate-900 mb-1">Live Activity Log</h2>
+            <p class="text-xs text-slate-500 mb-4">Real-time audit trail of route &amp; expense edits.</p>
+            <div id="activity-feed" class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: ANALYTICS & SETTLEMENT -->
+      <div id="tab-settlement" class="tab-panel hidden space-y-5">
+        <!-- Settlement Banner -->
+        <div id="settlement-banner" class="card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"></div>
+
+        <!-- Minimised Settlement Transfers -->
+        <div class="card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Minimised Settlement Plan</h2>
+              <p class="text-xs text-slate-500">Circular debts automatically cancelled; minimum transfers computed deterministically.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 no-print">
+              <button onclick="copySettlementText()" class="btn btn-secondary btn-sm">Copy Summary</button>
+              <button onclick="exportTripCSV()" class="btn btn-secondary btn-sm">Export CSV</button>
+              <button onclick="window.print()" class="btn btn-secondary btn-sm">Print / PDF</button>
+            </div>
+          </div>
+          <div id="settlement-transfers-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="card p-5">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Category-wise Breakdown</h3>
+            <div class="h-64 flex items-center justify-center">
+              <canvas id="chart-category"></canvas>
+            </div>
+          </div>
+          <div class="card p-5">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Day-wise Spending Trend</h3>
+            <div class="h-64 flex items-center justify-center">
+              <canvas id="chart-daily"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-5">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Paid vs. Consumed per Member</h3>
+          <div class="h-64">
+            <canvas id="chart-paid-consumed"></canvas>
+          </div>
+          <div id="paid-consumed-table" class="mt-5 overflow-x-auto"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Container -->
+  <div id="modal-root" class="hidden modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div id="modal-content" class="modal-panel p-6"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
